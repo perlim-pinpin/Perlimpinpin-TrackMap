@@ -1,0 +1,31 @@
+<style>
+/* Modèle complet : informations de la trace, carte et tous les graphiques */
+.perlimpinpintm-trackinfo { margin: 0 auto .6em; width: %MAPWIDTH%; max-width: 100%; }
+.perlimpinpintm-trackinfo[hidden] { display: none; }
+</style>
+
+<!-- Bouton de téléchargement du GPX (et avertissement) : option « Télécharger le gpx » -->
+<div id="%MAPID%gpxdown" style="margin-left:auto;margin-right:auto;margin-bottom:8px;width:%MAPWIDTH%;">
+    %GPXDOWN%
+</div>
+
+<!-- Informations de chaque trace au-dessus de la carte : option « Informations de la trace au-dessus de la carte » et ses éléments (data-items) -->
+<div id="%MAPID%trackinfo" class="perlimpinpintm-trackinfo"></div>
+
+<div id="%MAPID%gpxviewer" style="margin-left:auto;margin-right:auto;">
+    <!-- Carte -->
+    <div id="%MAPID%" class="%GPXVIEW%" style="margin-left:auto;margin-right:auto;width:%MAPWIDTH%;height:%MAPHEIGHT%">
+        <noscript><p>Javascript requis pour afficher la carte.</p></noscript>
+    </div>
+    <!-- Graphique du dénivelé : option « Montrer le graphique du dénivelé » (showelevation) -->
+    <div id="%MAPID%_hp" style="margin-left:auto;margin-right:auto;width:%MAP_HP_WIDTH%;height:%MAP_HP_HEIGHT%"></div>
+    <!-- Graphique de la pente : option « Montrer le graphique de la pente » (showslope) -->
+    <div id="%MAPID%_sp" style="margin-left:auto;margin-right:auto;width:%MAP_SP_WIDTH%;height:%MAP_SP_HEIGHT%"></div>
+    <!-- Graphique de la vitesse : option « Montrer le graphique de la vitesse » (showspeed) -->
+    <div id="%MAPID%_vp" style="margin-left:auto;margin-right:auto;width:%MAP_VP_WIDTH%;height:%MAP_VP_HEIGHT%"></div>
+    <!-- Graphique combiné : option « Montrer le graphique combiné » (showcombined) -->
+    <div id="%MAPID%_cp" style="margin-left:auto;margin-right:auto;width:%MAP_CP_WIDTH%;height:%MAP_CP_HEIGHT%"></div>
+</div>
+<!-- Les photos (showimages, geoimg) sont ajoutées par le plugin sous ce bloc -->
+
+<!-- Le contenu de la zone d'informations est rempli par le moteur du plugin (js/perlimpinpintm.js) -->
