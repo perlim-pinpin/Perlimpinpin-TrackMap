@@ -10,7 +10,7 @@
 
 	var L = global.L;
 	if (!L) { return; }
-	var JS_VERSION = '3.0.2';
+	var JS_VERSION = '3.2.15';
 
 	// La configuration (langue, textes) est écrite dans la page après le chargement du script : relue au démarrage
 	var CFG = {}, T = {};
@@ -355,6 +355,7 @@
 			if (vals.length) { st[k + 'Avg'] = vals.reduce(function (x, y) { return x + y; }, 0) / vals.length; }
 		});
 
+		st.minSpeed = minSpeed;
 		track.stats = st;
 		track.has = { h: hasEle, s: hasEle, v: hasTime, hr: st.hrAvg !== undefined, cad: st.cadAvg !== undefined, atemp: st.atempAvg !== undefined };
 		return track;
@@ -1299,6 +1300,8 @@
 		trackInfoBar(inst);
 		if (o.replay && !pickMode && !inst.replay) { replayBar(inst); }
 		if (el.dataset.popupsheet === '1') { popupSheet(inst); }
+		if (!pickMode && !inst.chartsDone && (el.dataset.chartspanel === 'closed' || el.dataset.chartspanel === 'open')) { inst.chartsDone = true; chartsPanel(inst); }
+		if (!pickMode && !inst.slopeDone && ((el.dataset.slopetab && el.dataset.slopetab !== '0') || el.dataset.slopepie === '1')) { inst.slopeDone = true; slopeTable(inst); }
 		el.dispatchEvent(new CustomEvent('perlimpinpintm:tracks', { bubbles: true, detail: { tracks: inst.tracks, routes: inst.routes, waypoints: inst.waypoints, map: map, instance: inst, options: o } }));
 		if (el.dataset.tracktable === '1' && !inst.tableDone && inst.tracks.length) {
 			// Une copie personnalisée (ancienne) du modèle « dossier » a pu dessiner la liste simple : le nouveau tableau la remplace
@@ -1441,11 +1444,246 @@
 	// ---------------------------------------------------------------------------------------------
 	// Cadres au-dessus de la carte : « Parcours » (données, à gauche) et « Difficulté » (à droite) ; un seul cadre occupe toute la largeur
 	// ---------------------------------------------------------------------------------------------
+	function mk(tag, cls, text) { return el(tag, cls, text); }
 	function el(tag, cls, text) {
 		var e = document.createElement(tag);
 		if (cls) { e.className = cls; }
 		if (text !== undefined) { e.textContent = text; }
 		return e;
+	}
+
+
+	// ---------------------------------------------------------------------------------------------
+	// Tableau de répartition des pentes : distance, part du total, vitesse et temps par tranche de pente
+	// ---------------------------------------------------------------------------------------------
+	// Limites des tranches (en %) : nombres strictement croissants, au moins deux ; sinon la liste par défaut
+	function slopeLimits(str, def) {
+		var out = String(str || '').split(',').map(function (v) { return parseFloat(v); });
+		if (out.length < 2 || out.some(function (v) { return !isFinite(v) || v <= 0; })) { return def.slice(); }
+		for (var k = 1; k < out.length; k++) { if (out[k] <= out[k - 1]) { return def.slice(); } }
+		return out;
+	}
+
+	function hexRgb(hex, def) {
+		var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || '').trim());
+		if (!m) { return def.slice(); }
+		var h = m[1].length === 3 ? m[1].replace(/./g, function (c) { return c + c; }) : m[1];
+		return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)];
+	}
+
+	// Couleur d'une tranche selon sa pente moyenne (milieu de la tranche, en %) : la même pente a donc la même teinte dans tous les tableaux,
+	// quelles que soient les tranches choisies. Clair pour les pentes douces, la couleur choisie vers 24 %, foncé au-delà ;
+	// l'intensité (0 à 100) règle l'écart (0 : toutes les tranches de la couleur choisie)
+	function slopeShade(rgb, mid, intensity) {
+		var p = Math.max(0, Math.min(1, mid / 40)), a = Math.max(0, Math.min(1, intensity / 100)), f, target;
+		if (p <= 0.6) { f = (0.6 - p) / 0.6 * 0.8 * a; target = 255; } else { f = (p - 0.6) / 0.4 * 0.45 * a; target = 0; }
+		return 'rgb(' + rgb.map(function (c) { return Math.round(c + (target - c) * f); }).join(',') + ')';
+	}
+
+	function fmtFix(v, d) { return Number(v).toLocaleString(CFG.lang || undefined, { maximumFractionDigits: d, minimumFractionDigits: d }); }
+
+	function fmtHms(sec) {
+		sec = Math.max(0, Math.round(sec));
+		var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+		return h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+	}
+
+	// Répartition d'une trace : pente de chaque point sur « win » mètres de chaque côté, puis distance, temps en mouvement par tranche
+	function slopeBreakdown(t, lim, win) {
+		var pts = t.pts, n = pts.length, i, a, b, nc = lim.length - 1, sl = new Array(n);
+		for (i = 0; i < n; i++) {
+			a = i; b = i;
+			while (a > 0 && pts[i].x - pts[a].x < win / 1000) { a--; }
+			while (b < n - 1 && pts[b].x - pts[i].x < win / 1000) { b++; }
+			var dx = (pts[b].x - pts[a].x) * 1000;
+			sl[i] = dx >= 10 ? Math.max(-60, Math.min(60, (pts[b].h - pts[a].h) / dx * 100)) : undefined;
+		}
+		function box() { return { d: 0, dm: 0, tm: 0 }; }
+		var up = [], down = [], flat = box(), k, minSpeed = (t.stats && t.stats.minSpeed) || 1.8, hasTime = !!(t.has && t.has.v);
+		for (k = 0; k < nc; k++) { up.push(box()); down.push(box()); }
+		for (i = 1; i < n; i++) {
+			var d = pts[i].x - pts[i - 1].x;
+			if (!(d > 0)) { continue; }
+			var s = sl[i] !== undefined && sl[i - 1] !== undefined ? (sl[i] + sl[i - 1]) / 2 : (sl[i] !== undefined ? sl[i] : sl[i - 1]);
+			var cell = flat;
+			if (s !== undefined && Math.abs(s) >= lim[0]) {
+				var c = nc - 1;
+				while (c > 0 && Math.abs(s) < lim[c]) { c--; }
+				cell = s > 0 ? up[c] : down[c];
+			}
+			cell.d += d;
+			if (hasTime && pts[i].time !== undefined && pts[i - 1].time !== undefined) {
+				var dt = (pts[i].time - pts[i - 1].time) / 1000;
+				if (dt > 0 && d * 3600 / dt >= minSpeed) { cell.dm += d; cell.tm += dt; }
+			}
+		}
+		function sum(list) { var r = box(); list.forEach(function (x) { r.d += x.d; r.dm += x.dm; r.tm += x.tm; }); return r; }
+		var tu = sum(up), td = sum(down), tt = sum([tu, td, flat]);
+		return { up: up, down: down, flat: flat, tu: tu, td: td, tt: tt, hasTime: hasTime };
+	}
+
+	// Camembert de la répartition des pentes : une part par tranche, avec les couleurs du tableau (vue inclinée, avec épaisseur)
+	var slopePieN = 0;
+	function slopePie(slices) {
+		var NS = 'http://www.w3.org/2000/svg', box = mk('div', 'perlimpinpintm-slopepie');
+		var W = 300, H = 210, cx = W / 2, cy = 88, R = 84, RY = 52, TH = 16, svg = document.createElementNS(NS, 'svg'), gid = 'perlimpinpintm-pieg' + (++slopePieN);
+		svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('role', 'img'); svg.setAttribute('class', 'perlimpinpintm-slopesvg');
+		svg.setAttribute('aria-label', tr('slopepieTitle', 'Répartition des pentes'));
+		function mkn(tag, att) { var n = document.createElementNS(NS, tag); Object.keys(att).forEach(function (k) { n.setAttribute(k, att[k]); }); return n; }
+		function pt(a, dy) { return [cx + R * Math.sin(a), cy - RY * Math.cos(a) + (dy || 0)]; }
+		function f(v) { return v.toFixed(2); }
+		function darker(col) {
+			var m = /(\d+)\D+(\d+)\D+(\d+)/.exec(col);
+			return m ? 'rgb(' + [1, 2, 3].map(function (i) { return Math.round(m[i] * 0.68); }).join(',') + ')' : '#555';
+		}
+		var defs = mkn('defs', {}), g = mkn('radialGradient', { id: gid, cx: '38%', cy: '30%', r: '75%' });
+		g.appendChild(mkn('stop', { offset: '0', 'stop-color': '#fff', 'stop-opacity': '0.16' }));
+		g.appendChild(mkn('stop', { offset: '1', 'stop-color': '#000', 'stop-opacity': '0.07' }));
+		defs.appendChild(g); svg.appendChild(defs);
+		// Ombre portée
+		svg.appendChild(mkn('ellipse', { cx: cx, cy: cy + TH + 3, rx: R + 4, ry: RY + 3, fill: '#000', 'fill-opacity': '0.12' }));
+		var sumPct = slices.reduce(function (t, x) { return t + x.pct; }, 0) || 1, acc = 0, parts = [];
+		slices.forEach(function (sl) {
+			var fr = sl.pct / sumPct; parts.push({ sl: sl, a0: acc * 2 * Math.PI, a1: (acc + fr) * 2 * Math.PI, fr: fr }); acc += fr;
+		});
+		// Épaisseur : seule la partie avant (angles entre 90° et 270°) est visible
+		parts.forEach(function (x) {
+			var b0 = Math.max(x.a0, Math.PI / 2), b1 = Math.min(x.a1, 3 * Math.PI / 2);
+			if (b1 - b0 <= 0.0005) { return; }
+			var p0 = pt(b0), p1 = pt(b1), q0 = pt(b0, TH), q1 = pt(b1, TH);
+			svg.appendChild(mkn('path', { d: 'M' + f(p0[0]) + ',' + f(p0[1]) + ' A' + R + ',' + RY + ' 0 0 1 ' + f(p1[0]) + ',' + f(p1[1]) + ' L' + f(q1[0]) + ',' + f(q1[1]) + ' A' + R + ',' + RY + ' 0 0 0 ' + f(q0[0]) + ',' + f(q0[1]) + ' Z', fill: darker(x.sl.color) }));
+		});
+		// Dessus
+		parts.forEach(function (x) {
+			var node;
+			if (x.fr >= 0.9999) { node = mkn('ellipse', { cx: cx, cy: cy, rx: R, ry: RY }); }
+			else {
+				var p0 = pt(x.a0), p1 = pt(x.a1);
+				node = mkn('path', { d: 'M' + cx + ',' + cy + ' L' + f(p0[0]) + ',' + f(p0[1]) + ' A' + R + ',' + RY + ' 0 ' + (x.a1 - x.a0 > Math.PI ? 1 : 0) + ' 1 ' + f(p1[0]) + ',' + f(p1[1]) + ' Z' });
+			}
+			node.setAttribute('fill', x.sl.color); node.setAttribute('stroke', '#fff'); node.setAttribute('stroke-width', '1'); node.setAttribute('stroke-linejoin', 'round');
+			var tip = document.createElementNS(NS, 'title'); tip.textContent = x.sl.label + ' : ' + fmtFix(x.sl.pct, 2) + ' %'; node.appendChild(tip);
+			svg.appendChild(node);
+		});
+		// Reflet : léger dégradé sur tout le dessus
+		svg.appendChild(mkn('ellipse', { cx: cx, cy: cy, rx: R, ry: RY, fill: 'url(#' + gid + ')', 'pointer-events': 'none' }));
+		// Pourcentages
+		parts.forEach(function (x) {
+			if (x.fr < 0.03) { return; }
+			var m = (x.a0 + x.a1) / 2, front = Math.cos(m) < 0, tx = cx + (R + 10) * Math.sin(m), ty = cy - (RY + 10) * Math.cos(m) + (front ? TH : 0) + 4;
+			var t = mkn('text', { x: f(tx), y: f(ty), 'text-anchor': Math.abs(Math.sin(m)) < 0.2 ? 'middle' : (Math.sin(m) >= 0 ? 'start' : 'end'), 'font-size': '12', fill: 'currentColor' });
+			t.textContent = fmtFix(x.sl.pct, 1) + ' %'; svg.appendChild(t);
+		});
+		box.appendChild(svg);
+		return box;
+	}
+
+	// Graphiques dans un cadre repliable (comme le tableau des pentes), ouvert ou fermé au chargement
+	function chartsPanel(inst) {
+		var el = inst.el, mode = el.dataset.chartspanel;
+		if (mode !== 'closed' && mode !== 'open') { return; }
+		var boxes = [];
+		['hp', 'sp', 'vp', 'cp'].forEach(function (k) {
+			var b = document.getElementById(el.id + '_' + k);
+			if (b && b.getAttribute('data-perlimpinpintm-chart')) { boxes.push(b); }
+		});
+		if (!boxes.length || document.getElementById(el.id + 'chartspanel')) { return; }
+		var host = mk('div', 'perlimpinpintm-slopehost perlimpinpintm-chartshost'), box = mk('div', 'perlimpinpintm-box perlimpinpintm-slopebox');
+		var det = mk('details', 'perlimpinpintm-slopedet perlimpinpintm-chartsdet'), sum_ = mk('summary', 'perlimpinpintm-bt perlimpinpintm-slopesum', tr('chartsTitle', 'Graphiques'));
+		host.id = el.id + 'chartspanel';
+		host.style.maxWidth = el.offsetWidth ? el.offsetWidth + 'px' : '100%';
+		host.style.margin = '.6em auto 0';
+		det.open = mode === 'open';
+		det.appendChild(sum_); box.appendChild(det); host.appendChild(box);
+		boxes[0].parentNode.insertBefore(host, boxes[0]);
+		boxes.forEach(function (b) { det.appendChild(b); });
+		det.addEventListener('toggle', function () { if (det.open && global.PERLIMPINPINTMCharts) { global.PERLIMPINPINTMCharts.refresh(inst); } });
+	}
+
+	function slopeTable(inst) {
+		var el = inst.el, d = el.dataset, where = d.slopetab;
+		var showTable = where === 'map' || where === 'charts', showPie = d.slopepie === '1';
+		if (!showTable && !showPie) { return; }
+		if (!showTable) { where = d.slopepieplace === 'charts' ? 'charts' : 'map'; }
+		var pos = ['side', 'above', 'below'].indexOf(d.slopepiepos) !== -1 ? d.slopepiepos : 'side';
+		var win = Math.max(5, Math.min(200, num(d.slopetabwindow, 20))), intensity = Math.max(0, Math.min(100, num(d.slopetabintensity, 100)));
+		var cUp = hexRgb(d.slopetabup, [230, 0, 0]), cDown = hexRgb(d.slopetabdown, [0, 0, 230]), cFlat = hexRgb(d.slopetabflat, [0, 128, 0]);
+		var bike = slopeLimits(d.slopetabbike, [1, 5, 10, 15, 30]), walk = slopeLimits(d.slopetabwalk, [1, 5, 10, 15, 30, 55]);
+		var tracks = inst.tracks.filter(function (t) { return t.has && t.has.h && t.pts && t.pts.length > 1; });
+		if (!tracks.length) { return; }
+		var host = document.getElementById(el.id + 'slopetab');
+		if (!host) {
+			host = document.createElement('div');
+			host.id = el.id + 'slopetab';
+			var anchor = el;
+			if (where === 'charts') {
+				['hp', 'sp', 'vp', 'cp'].forEach(function (k) {
+					var c = document.getElementById(el.id + '_' + k);
+					if (c && (anchor === el || (anchor.compareDocumentPosition(c) & 4))) { anchor = c; }
+				});
+			}
+			var cpn = document.getElementById(el.id + 'chartspanel');
+			if (where === 'charts' && cpn) { anchor = cpn; }
+			anchor.parentNode.insertBefore(host, anchor.nextSibling);
+		}
+		host.className = 'perlimpinpintm-slopehost';
+		host.innerHTML = '';
+		host.style.maxWidth = el.offsetWidth ? el.offsetWidth + 'px' : '100%';
+		host.style.margin = '.6em auto 0';
+		var many = tracks.length > 1;
+		tracks.forEach(function (t) {
+			var sa = String(d.slopetabactivity || 'auto'), act = activityOf(t, d.activity || 'auto');
+			var lim = sa === 'walk' ? walk : (sa === 'bike' ? bike : ((act === 'hike' || act === 'run') ? walk : bike));
+			var r = slopeBreakdown(t, lim, win), total = r.tt.d;
+			if (!(total > 0)) { return; }
+			var box = mk('div', 'perlimpinpintm-box perlimpinpintm-slopebox');
+			var ttl = tr(showTable ? 'slopetabTitle' : 'slopepieTitle', 'Répartition des pentes') + (many && t.name ? ' : ' + t.name : '');
+			var det = mk('details', 'perlimpinpintm-slopedet'), sum_ = mk('summary', 'perlimpinpintm-bt perlimpinpintm-slopesum', ttl);
+			det.open = d.slopetabopen === '1';
+			det.appendChild(sum_); box.appendChild(det);
+			var wrap = mk('div', 'perlimpinpintm-slopewrap'), tb = mk('table', 'perlimpinpintm-slopetab'), cols = r.hasTime ? 4 : 2;
+			var heads = [tr('slopetabDist', 'Distance km'), tr('slopetabPct', 'Km au total en %')].concat(r.hasTime ? [tr('slopetabSpeed', 'Vitesse km/h'), tr('slopetabTime', 'Temps')] : []);
+			var body = mk('tbody');
+			function band(text, withHeads) {
+				var tr_ = mk('tr', 'sh-band'), td = mk('td', '', text);
+				td.colSpan = withHeads ? 2 : cols + 2; tr_.appendChild(td);
+				if (withHeads) { heads.forEach(function (h) { tr_.appendChild(mk('td', 'sh-head', h)); }); }
+				body.appendChild(tr_);
+			}
+			var slices = [];
+			function row(label, x, color, bold) {
+				if (color && x.d > 0) { slices.push({ pct: x.d / total * 100, color: color, label: label }); }
+				var tr_ = mk('tr', bold === 2 ? 'sh-total sh-grand' : (bold ? 'sh-total' : '')), sw = mk('td', 'sh-sw', '\u00a0'), lb = mk('td', 'sh-label', label);
+				if (color) { sw.style.background = color; }
+				tr_.appendChild(sw); tr_.appendChild(lb);
+				tr_.appendChild(mk('td', '', x.d > 0 ? fmtFix(x.d, 3) : '0'));
+				tr_.appendChild(mk('td', '', x.d > 0 ? fmtFix(x.d / total * 100, 2) : '0'));
+				if (r.hasTime) {
+					tr_.appendChild(mk('td', '', x.tm > 0 ? fmtFix(x.dm / (x.tm / 3600), 2) : '0'));
+					tr_.appendChild(mk('td', '', fmtHms(x.tm)));
+				}
+				body.appendChild(tr_);
+			}
+			function label(c) { return tr('slopetabBetween', 'Entre %1 et %2 %').replace('%1', lim[c]).replace('%2', lim[c + 1]); }
+			var nc = lim.length - 1, c;
+			band(tr('slopetabUpTitle'), true);
+			for (c = nc - 1; c >= 0; c--) { row(label(c), r.up[c], slopeShade(cUp, (lim[c] + lim[c + 1]) / 2, intensity)); }
+			row(tr('slopetabTotal'), r.tu, '', true);
+			band(tr('slopetabFlat'));
+			row(tr('slopetabFlatRow').replace('%1', lim[0]), r.flat, 'rgb(' + cFlat.join(',') + ')');
+			band(tr('slopetabDownTitle'));
+			for (c = 0; c < nc; c++) { row(label(c), r.down[c], slopeShade(cDown, (lim[c] + lim[c + 1]) / 2, intensity)); }
+			row(tr('slopetabTotal'), r.td, '', true);
+			row(tr('slopetabTotalTrack'), r.tt, '', 2);
+			tb.appendChild(body); wrap.appendChild(tb);
+			var lay = mk('div', 'perlimpinpintm-slopelay perlimpinpintm-slopepos-' + (showTable && showPie ? pos : 'solo')), pieBox = showPie ? slopePie(slices) : null;
+			if (pieBox && pos === 'above') { lay.appendChild(pieBox); }
+			if (showTable) { lay.appendChild(wrap); }
+			if (pieBox && pos !== 'above') { lay.appendChild(pieBox); }
+			det.appendChild(lay);
+			if (showTable && r.hasTime) { det.appendChild(mk('div', 'perlimpinpintm-slopenote', tr('slopetabNote'))); }
+			host.appendChild(box);
+		});
 	}
 
 	function dataFrame(inst, box) {

@@ -2,12 +2,12 @@
 <extension type="plugin" group="content" method="upgrade">
 	<name>PLG_CONTENT_PERLIMPINPINTM</name>
 	<author>Perlimpinpin</author>
-	<creationDate>2026-12-27</creationDate>
+	<creationDate>2026-12-28</creationDate>
 	<copyright>Copyright (c) 2026 Perlimpin.fr All rights reserved</copyright>
 	<license>GNU/GPL v2 ou ultérieure</license>
 	<authorEmail>contact@perlimpinpin.fr</authorEmail>
 	<authorUrl>https://www.perlimpinpin.fr</authorUrl>
-	<version>3.0.2</version>
+	<version>3.2.15</version>
 	<description>PLG_CONTENT_PERLIMPINPINTM_DESCRIPTION</description>
 	<changelogurl>https://www.perlimpinpin.fr/media/Perlimpinpin-TrackMap/changelog.xml</changelogurl>
 	<!-- Espace de noms : doit correspondre à celui de la classe et du provider -->
@@ -222,6 +222,15 @@
 				<field name="vpmap_height" type="text" default="150px" label="PERLIMPINPINTM_PLG_VPH" />
 				<field name="hr_graphs" type="spacer" hr="true" />
 				<field name="sep_graphs" type="spacer" label="PERLIMPINPINTM_SEP_GRAPHS" class="fw-bold fs-5" />
+				<field name="showcharts" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="PERLIMPINPINTM_PLG_SHOWCHARTS" description="PERLIMPINPINTM_PLG_SHOWCHARTS_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="charts_panel" type="list" default="0" label="PERLIMPINPINTM_PLG_CHARTS_PANEL" description="PERLIMPINPINTM_PLG_CHARTS_PANEL_DESC">
+					<option value="0">PERLIMPINPINTM_PLG_CHARTS_PANEL_NO</option>
+					<option value="open">PERLIMPINPINTM_PLG_CHARTS_PANEL_OPEN</option>
+					<option value="closed">PERLIMPINPINTM_PLG_CHARTS_PANEL_CLOSED</option>
+				</field>
 				<field name="showelevation" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="PERLIMPINPINTM_PLG_ELE" description="PERLIMPINPINTM_PLG_ELE_DESC">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
@@ -539,6 +548,42 @@
 				<field name="diff_mtb" type="text" default="1.25" filter="string" label="PERLIMPINPINTM_OPT_DIFF_MTB" description="PERLIMPINPINTM_OPT_DIFF_MTB_DESC" />
 				<field name="diff_run" type="text" default="1" filter="string" label="PERLIMPINPINTM_OPT_DIFF_RUN" description="PERLIMPINPINTM_OPT_DIFF_RUN_DESC" />
 				<field name="diff_levels" type="text" default="35,80,180,250,600" filter="string" label="PERLIMPINPINTM_OPT_DIFF_LEVELS" description="PERLIMPINPINTM_OPT_DIFF_LEVELS_DESC" />
+				<field name="hr_slopetab" type="spacer" hr="true" />
+				<field name="sep_slopetab" type="spacer" label="PERLIMPINPINTM_SEP_SLOPETAB" class="fw-bold fs-5" />
+				<field name="desc_slopetab" type="note" description="PERLIMPINPINTM_SEPD_SLOPETAB" class="alert alert-info" />
+				<field name="slopetab_all" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="PERLIMPINPINTM_OPT_SLOPETAB_ALL" description="PERLIMPINPINTM_OPT_SLOPETAB_ALL_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="slopetab_place" type="list" default="map" label="PERLIMPINPINTM_OPT_SLOPETAB_PLACE" description="PERLIMPINPINTM_OPT_SLOPETAB_PLACE_DESC">
+					<option value="map">PERLIMPINPINTM_OPT_SLOPETAB_MAP</option>
+					<option value="charts">PERLIMPINPINTM_OPT_SLOPETAB_CHARTS</option>
+				</field>
+				<field name="slopepie_all" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="PERLIMPINPINTM_OPT_SLOPEPIE_ALL" description="PERLIMPINPINTM_OPT_SLOPEPIE_ALL_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="slopepie_pos" type="list" default="side" label="PERLIMPINPINTM_OPT_SLOPEPIE_POS" description="PERLIMPINPINTM_OPT_SLOPEPIE_POS_DESC">
+					<option value="side">PERLIMPINPINTM_OPT_SLOPEPIE_SIDE</option>
+					<option value="above">PERLIMPINPINTM_OPT_SLOPEPIE_ABOVE</option>
+					<option value="below">PERLIMPINPINTM_OPT_SLOPEPIE_BELOW</option>
+				</field>
+				<field name="slopetab_open" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="PERLIMPINPINTM_OPT_SLOPETAB_OPEN" description="PERLIMPINPINTM_OPT_SLOPETAB_OPEN_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="slopetab_activity" type="list" default="auto" label="PERLIMPINPINTM_OPT_SLOPETAB_ACTIVITY" description="PERLIMPINPINTM_OPT_SLOPETAB_ACTIVITY_DESC">
+					<option value="auto">PERLIMPINPINTM_OPT_SLOPETAB_ACT_AUTO</option>
+					<option value="bike">PERLIMPINPINTM_OPT_SLOPETAB_ACT_BIKE</option>
+					<option value="walk">PERLIMPINPINTM_OPT_SLOPETAB_ACT_WALK</option>
+				</field>
+				<field name="slopetab_bike" type="text" default="1,5,10,15,30" filter="string" label="PERLIMPINPINTM_OPT_SLOPETAB_BIKE" description="PERLIMPINPINTM_OPT_SLOPETAB_BIKE_DESC" />
+				<field name="slopetab_walk" type="text" default="1,5,10,15,30,55" filter="string" label="PERLIMPINPINTM_OPT_SLOPETAB_WALK" description="PERLIMPINPINTM_OPT_SLOPETAB_WALK_DESC" />
+				<field name="slopetab_window" type="number" default="20" min="5" max="200" step="1" filter="integer" label="PERLIMPINPINTM_OPT_SLOPETAB_WINDOW" description="PERLIMPINPINTM_OPT_SLOPETAB_WINDOW_DESC" />
+				<field name="slopetab_up" type="color" default="#e00000" label="PERLIMPINPINTM_OPT_SLOPETAB_UP" description="PERLIMPINPINTM_OPT_SLOPETAB_UP_DESC" />
+				<field name="slopetab_down" type="color" default="#0000e0" label="PERLIMPINPINTM_OPT_SLOPETAB_DOWN" description="PERLIMPINPINTM_OPT_SLOPETAB_DOWN_DESC" />
+				<field name="slopetab_flat" type="color" default="#008000" label="PERLIMPINPINTM_OPT_SLOPETAB_FLAT" description="PERLIMPINPINTM_OPT_SLOPETAB_FLAT_DESC" />
+				<field name="slopetab_intensity" type="number" default="100" min="0" max="100" step="5" filter="integer" label="PERLIMPINPINTM_OPT_SLOPETAB_INTENSITY" description="PERLIMPINPINTM_OPT_SLOPETAB_INTENSITY_DESC" />
 				<field name="hr_difficulty_vars" type="spacer" hr="true" />
 				<field name="difficulty_doc" type="Variables" part="difficulty" hiddenLabel="true" filter="unset" />
 </fieldset>

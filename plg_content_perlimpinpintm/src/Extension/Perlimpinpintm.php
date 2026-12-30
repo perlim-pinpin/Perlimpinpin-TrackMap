@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @version      3.0.2
+ * @version      3.2.15
  * @package      Perlimpinpin TrackMap
  * @author       Perlimpinpin - https://www.perlimpinpin.fr
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
@@ -30,6 +30,7 @@ use Joomla\Filesystem\Path;
 use Joomla\Registry\Registry;
 use Perlimpinpin\Plugin\Content\Perlimpinpintm\Helper\Converter;
 use Perlimpinpin\Plugin\Content\Perlimpinpintm\Helper\Elevation;
+use Perlimpinpin\Plugin\Content\Perlimpinpintm\Helper\Simplify;
 use Perlimpinpin\Plugin\Content\Perlimpinpintm\Helper\Variables;
 
 final class Perlimpinpintm extends CMSPlugin implements SubscriberInterface
@@ -52,11 +53,11 @@ final class Perlimpinpintm extends CMSPlugin implements SubscriberInterface
 	private const PHOTOMAP_MAX = 200;
 
 	private const PLUGIN_VARS = [
-		"showimages","photomap","imgwidth","imgheight","photo_radius","eleloop","eleign","sigplus","sigplus_folder","sigplus_params","sigplus_loop","geoimg","downloadgpx","showelevation","tmpl","ctmpl","map_width","map_height","hpmap_width","mapstyle",
+		"showimages","photomap","imgwidth","imgheight","photo_radius","eleloop","eleign","sigplus","sigplus_folder","sigplus_params","sigplus_loop","geoimg","downloadgpx","showcharts","charts_panel","showelevation","tmpl","ctmpl","map_width","map_height","hpmap_width","mapstyle",
 		"hpmap_height","gpxpath","gpximagepath","usenavigator","phpLegende","phpFullscreenbutton","phpBestaetigung","satprofile","profilecolor",
 		"showslope","showspeed","difcolors","downloadtext","downloadcolor","showcombined","combcurves",
 		"spmap_width","spmap_height","vpmap_width","vpmap_height","cpmap_width","cpmap_height","cmap_width","cmap_height",
-		"cpcolor_h","cpcolor_s","cpcolor_v","cpline_h","cpline_s","cpline_v","colors","color","gcolors","gcolor","showclickalt","showtrackinfo","mapframe","mapframe_color","mapframe_width","mapframe_radius","chartframe","chartframe_color","chartframe_width","chartframe_radius","legendframe","legendframe_color","legendframe_width","legendframe_radius","legendbelowframe","legendbelowframe_color","legendbelowframe_width","legendbelowframe_radius","replayframe","replayframe_color","replayframe_width","replayframe_radius","diffframe","infoframe","infoframe_color","diffframe_color","diffframe_width","diffframe_radius","infoframe_width","infoframe_radius","showdifficulty","activity","activity_default","diff_road","diff_hike","diff_curve","diff_gravel","diff_mtb","diff_run","diff_levels","maps","defaulticon","recenter","bar_name","bar_cmt","bar_desc","bar_dist","bar_gain","bar_alt","bar_slope","bar_slopeavg","bar_date","bar_time","bar_moving","bar_speed","bar_speedmov","bar_pace","bar_pacemov","bar_hr","bar_cad","bar_temp","tracktable","tablecols","tablesort","tabledesc","tablefilter","exclude","photomatch","photooffset","photomaxgap"
+		"cpcolor_h","cpcolor_s","cpcolor_v","cpline_h","cpline_s","cpline_v","colors","color","gcolors","gcolor","showclickalt","showtrackinfo","mapframe","mapframe_color","mapframe_width","mapframe_radius","slopetab","slopepie","slopepie_pos","slopetab_place","slopetab_activity","slopetab_open","slopetab_bike","slopetab_walk","slopetab_window","slopetab_up","slopetab_down","slopetab_flat","slopetab_intensity","chartframe","chartframe_color","chartframe_width","chartframe_radius","legendframe","legendframe_color","legendframe_width","legendframe_radius","legendbelowframe","legendbelowframe_color","legendbelowframe_width","legendbelowframe_radius","replayframe","replayframe_color","replayframe_width","replayframe_radius","diffframe","infoframe","infoframe_color","diffframe_color","diffframe_width","diffframe_radius","infoframe_width","infoframe_radius","showdifficulty","activity","activity_default","diff_road","diff_hike","diff_curve","diff_gravel","diff_mtb","diff_run","diff_levels","maps","defaulticon","recenter","bar_name","bar_cmt","bar_desc","bar_dist","bar_gain","bar_alt","bar_slope","bar_slopeavg","bar_date","bar_time","bar_moving","bar_speed","bar_speedmov","bar_pace","bar_pacemov","bar_hr","bar_cad","bar_temp","tracktable","tablecols","tablesort","tabledesc","tablefilter","exclude","photomatch","photooffset","photomaxgap"
 	];
 
 	// Formes de ligne du graphique combiné (et noms français acceptés dans la balise)
@@ -67,7 +68,7 @@ final class Perlimpinpintm extends CMSPlugin implements SubscriberInterface
 
 	// Paramètres PHP de type oui/non (convertis en 1 ou 0)
 	private const PLUGIN_BOOL = [
-		"showimages","photomap","eleloop","eleign","sigplus","sigplus_loop","geoimg","downloadgpx","showelevation","showslope","showspeed","showcombined","showclickalt","showtrackinfo","mapframe","chartframe","diffframe","infoframe","legendframe","legendbelowframe","replayframe","showdifficulty","recenter","difcolors","bar_name","bar_cmt","bar_desc","bar_dist","bar_gain","bar_alt","bar_slope","bar_slopeavg","bar_date","bar_time","bar_moving","bar_speed","bar_speedmov","bar_pace","bar_pacemov","bar_hr","bar_cad","bar_temp","usenavigator","phpLegende","phpFullscreenbutton","phpBestaetigung","photomatch","tracktable","tabledesc","tablefilter"
+		"showimages","photomap","eleloop","eleign","sigplus","sigplus_loop","geoimg","downloadgpx","showcharts","showelevation","showslope","showspeed","showcombined","showclickalt","showtrackinfo","mapframe","chartframe","diffframe","infoframe","legendframe","legendbelowframe","replayframe","showdifficulty","recenter","difcolors","bar_name","bar_cmt","bar_desc","bar_dist","bar_gain","bar_alt","bar_slope","bar_slopeavg","bar_date","bar_time","bar_moving","bar_speed","bar_speedmov","bar_pace","bar_pacemov","bar_hr","bar_cad","bar_temp","usenavigator","phpLegende","phpFullscreenbutton","phpBestaetigung","photomatch","tracktable","tabledesc","tablefilter"
 	];
 
 	// Styles de carte disponibles (l'index correspond au paramètre "mapstyle")
@@ -100,7 +101,7 @@ final class Perlimpinpintm extends CMSPlugin implements SubscriberInterface
 	// Taille maximale d'un fichier GPX envoyé depuis l'administration (octets)
 	private const UPLOAD_MAX = 20971520;
 
-	private const VERSION = '3.0.2';
+	private const VERSION = '3.2.15';
 
 	// Dossier des modèles personnalisés (hors du plugin : conservé lors des mises à jour et des réinstallations)
 	public const CUSTOM_TMPL = '/media/perlimpinpintrackmap/tmpl';
@@ -309,7 +310,8 @@ final class Perlimpinpintm extends CMSPlugin implements SubscriberInterface
 			return ['ok' => true, 'current' => $folder, 'children' => self::listChildren($dir)];
 		}
 
-		if ($input->post->get('action', 'list', 'cmd') !== 'upload') {
+		$action = $input->post->get('action', 'list', 'cmd');
+		if (!\in_array($action, ['upload', 'analyse', 'reduce'], true)) {
 			return ['ok' => true, 'dir' => $shown, 'files' => is_dir($dir) ? self::listGpx($dir) : []];
 		}
 
@@ -345,6 +347,11 @@ final class Perlimpinpintm extends CMSPlugin implements SubscriberInterface
 			}
 		}
 
+		// Réduction du nombre de points : calcul sur le fichier envoyé, rien n'est enregistré sur le serveur
+		if ($action !== 'upload') {
+			return $this->reduceResult($action, $gpx ?? (string) file_get_contents((string) $file['tmp_name']), $name, $input);
+		}
+
 		$dir = Path::clean($dir);
 		if (!is_dir($dir)) {
 			try {
@@ -369,6 +376,43 @@ final class Perlimpinpintm extends CMSPlugin implements SubscriberInterface
 		}
 
 		return ['ok' => true, 'dir' => $shown, 'name' => $name, 'files' => self::listGpx($dir), 'message' => Text::sprintf($gpx === null ? 'PERLIMPINPINTM_UP_OK' : 'PERLIMPINPINTM_UP_OK_CONV', $name, $shown)];
+	}
+
+	/**
+	 * Actions « analyse » (poids et nombre de points) et « reduce » (versions réduites, renvoyées dans la réponse) :
+	 * le fichier envoyé n'est pas enregistré, le texte des versions est téléchargé par le navigateur.
+	 */
+	private function reduceResult(string $action, string $gpx, string $name, $input): array
+	{
+		$fail = static fn (string $key): array => ['ok' => false, 'code' => 'error', 'error' => Text::_($key)];
+
+		if (!mb_check_encoding($gpx, 'UTF-8')) {
+			return $fail('PERLIMPINPINTM_RED_ERR_UTF8');
+		}
+
+		try {
+			$info = Simplify::analyse($gpx);
+			if ($action === 'analyse') {
+				return ['ok' => true, 'name' => $name] + $info;
+			}
+
+			$sim = trim((string) $input->post->get('simplify', '', 'string'));
+			$kb  = trim((string) $input->post->get('weight', '', 'string'));
+			$max = trim((string) $input->post->get('maxpts', '', 'string'));
+			if ($sim === '' && $kb === '' && $max === '') {
+				return $fail('PERLIMPINPINTM_RED_ERR_CHECK');
+			}
+			$meters = $sim === '' ? null : (float) str_replace(',', '.', $sim);
+			$kbMax  = $kb === '' ? null : (int) $kb;
+			$ptsMax = $max === '' ? null : (int) $max;
+			if (($meters !== null && ($meters < 0 || $meters > 100000)) || ($kbMax !== null && ($kbMax < 1 || $kbMax > 1000000)) || ($ptsMax !== null && ($ptsMax < 2 || $ptsMax > 10000000))) {
+				return $fail('PERLIMPINPINTM_RED_ERR_PARAM');
+			}
+
+			return ['ok' => true, 'name' => $name] + $info + ['versions' => Simplify::versions($gpx, $meters, $kbMax, $ptsMax)];
+		} catch (\RuntimeException $e) {
+			return $fail(strpos($e->getMessage(), 'PERLIMPINPINTM_') === 0 ? $e->getMessage() : 'PERLIMPINPINTM_RED_ERR_PARSE');
+		}
 	}
 
 	// Événement Joomla déclenché lors de la préparation du contenu
@@ -749,6 +793,9 @@ final class Perlimpinpintm extends CMSPlugin implements SubscriberInterface
 		$value = trim(substr($cmd, $pos + 1));
 		$key   = strtolower($name);
 
+		// Noms « galerie » : synonymes des variables sigplus* (nom hérité de SIG-Plus, toujours accepté)
+		$key = ['gallery' => 'sigplus', 'gallery_folder' => 'sigplus_folder', 'gallery_params' => 'sigplus_params', 'gallery_loop' => 'sigplus_loop'][$key] ?? $key;
+
 		// Variable du moteur JavaScript (attribut data-* de la carte)
 		$jsTypes = Variables::jsTypes();
 		if (isset($jsTypes[$key])) {
@@ -903,6 +950,83 @@ final class Perlimpinpintm extends CMSPlugin implements SubscriberInterface
 					return;
 				}
 				$value = (string) min(60, (int) $value);
+			} elseif ($canonical === 'slopetab') {
+				// Emplacement du tableau des pentes : 0 (aucun), map (sous la carte) ou charts (sous les graphiques)
+				$value = strtolower(trim($value));
+				$value = ['1' => 'map', 'oui' => 'map', 'yes' => 'map', 'true' => 'map', 'carte' => 'map', 'graphiques' => 'charts', 'non' => '0', 'no' => '0', 'false' => '0', 'none' => '0', '' => '0'][$value] ?? $value;
+				if (!\in_array($value, ['0', 'map', 'charts'], true)) {
+					return;
+				}
+				// Mémorisé à part : le réglage d'administration « slopetab_place » ne doit pas être confondu avec la balise
+				$canonical = 'slopetab_tag';
+			} elseif ($canonical === 'charts_panel') {
+				// Graphiques dans un cadre repliable : 0 (non), closed (fermé) ou open (ouvert)
+				$value = strtolower(trim($value));
+				$value = ['non' => '0', 'no' => '0', 'false' => '0', 'none' => '0', '' => '0', 'ferme' => 'closed', 'fermé' => 'closed', 'ouvert' => 'open', '1' => 'open', 'oui' => 'open', 'yes' => 'open'][$value] ?? $value;
+				if (!\in_array($value, ['0', 'closed', 'open'], true)) {
+					return;
+				}
+			} elseif ($canonical === 'slopetab_place') {
+				// Emplacement du tableau (et du camembert seul) : map (sous la carte) ou charts (sous les graphiques)
+				$value = strtolower(trim($value));
+				$value = ['carte' => 'map', 'graphiques' => 'charts', 'graphique' => 'charts'][$value] ?? $value;
+				if (!\in_array($value, ['map', 'charts'], true)) {
+					return;
+				}
+			} elseif ($canonical === 'slopepie') {
+				// Camembert des pentes : 1 (oui) ou 0 (non) ; mémorisé à part du réglage d'administration
+				$value = strtolower(trim($value));
+				$value = ['oui' => '1', 'yes' => '1', 'true' => '1', 'on' => '1', 'non' => '0', 'no' => '0', 'false' => '0', 'off' => '0', '' => '0'][$value] ?? $value;
+				if (!\in_array($value, ['0', '1'], true)) {
+					return;
+				}
+				$canonical = 'slopepie_tag';
+			} elseif ($canonical === 'slopepie_pos') {
+				// Place du camembert par rapport au tableau : side (à côté), above (au-dessus) ou below (sous le tableau)
+				$value = strtolower(trim($value));
+				$value = ['cote' => 'side', 'côté' => 'side', 'dessus' => 'above', 'haut' => 'above', 'dessous' => 'below', 'sous' => 'below', 'bas' => 'below'][$value] ?? $value;
+				if (!\in_array($value, ['side', 'above', 'below'], true)) {
+					return;
+				}
+				$canonical = 'slopepie_tag_pos';
+			} elseif ($canonical === 'slopetab_open') {
+				// Tableau ouvert (1) ou fermé (0) au chargement de la page
+				$value = strtolower(trim($value));
+				$value = ['oui' => '1', 'yes' => '1', 'true' => '1', 'ouvert' => '1', 'open' => '1', 'non' => '0', 'no' => '0', 'false' => '0', 'ferme' => '0', 'fermé' => '0', 'closed' => '0'][$value] ?? $value;
+				if (!\in_array($value, ['0', '1'], true)) {
+					return;
+				}
+			} elseif ($canonical === 'slopetab_activity') {
+				// Activité du tableau des pentes : auto (suit la variable activity), bike (vélo) ou walk (marche, course)
+				$value = strtolower(trim($value));
+				$value = ['velo' => 'bike', 'vélo' => 'bike', 'road' => 'bike', 'gravel' => 'bike', 'mtb' => 'bike', 'vtt' => 'bike', 'marche' => 'walk', 'hike' => 'walk', 'run' => 'walk', 'course' => 'walk'][$value] ?? $value;
+				if (!\in_array($value, ['auto', 'bike', 'walk'], true)) {
+					return;
+				}
+			} elseif ($canonical === 'slopetab_bike' || $canonical === 'slopetab_walk') {
+				// Limites des tranches de pente (en %) : nombres strictement croissants séparés par des virgules (deux au moins)
+				$value = (string) preg_replace('/[^0-9.,]/', '', $value);
+				if ($value === '') {
+					return;
+				}
+			} elseif ($canonical === 'slopetab_window') {
+				$value = (string) preg_replace('/[^0-9]/', '', $value);
+				if ($value === '') {
+					return;
+				}
+				$value = (string) max(5, min(200, (int) $value));
+			} elseif ($canonical === 'slopetab_intensity') {
+				$value = (string) preg_replace('/[^0-9]/', '', $value);
+				if ($value === '') {
+					return;
+				}
+				$value = (string) min(100, (int) $value);
+			} elseif (\in_array($canonical, ['slopetab_up', 'slopetab_down', 'slopetab_flat'], true)) {
+				$value = (string) preg_replace('/[^#0-9a-fA-F]/', '', $value);
+				if (!preg_match('/^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $value)) {
+					return;
+				}
+				$value = '#' . ltrim($value, '#');
 			} elseif (str_starts_with($canonical, 'diff_')) {
 				// Réglages du calcul de la difficulté : nombres séparés par des virgules
 				$value = (string) preg_replace('/[^0-9.,]/', '', $value);
@@ -1068,7 +1192,7 @@ final class Perlimpinpintm extends CMSPlugin implements SubscriberInterface
 			$gpxmap = $template;
 			$gpxmap = str_replace("%MAPID%", $mapid, $gpxmap);
 			// Avec showcombined=1, cmap_width / cmap_height (s'ils sont renseignés) remplacent la taille de la carte
-			$combMap = $pars->get("showcombined") == 1;
+			$combMap = $pars->get("showcombined") == 1 && $pars->get("showcharts", 1) == 1;
 			$mapW    = $combMap ? self::dim($pars, "cmap_width", "map_width", "100%") : $pars->get("map_width");
 			$mapH    = $combMap ? self::dim($pars, "cmap_height", "map_height", "400px") : $pars->get("map_height");
 			$gpxmap = str_replace("%MAPWIDTH%", $mapW, $gpxmap);
@@ -1263,11 +1387,13 @@ final class Perlimpinpintm extends CMSPlugin implements SubscriberInterface
 			$hasTime = strpos($gpx_content, "<time>", $ptStart) !== false || strpos($gpx_content, "<speed>", $ptStart) !== false;
 			// Avec le graphique combiné, les graphiques séparés ne s'affichent que si la balise les demande
 			$combined = $pars->get("showcombined") == 1;
+			// Interrupteur général des graphiques (showcharts) : sur 0, aucun graphique n'est affiché, quels que soient les réglages de chacun
+			$chartsOn = $pars->get("showcharts", 1) == 1;
 			$graphs  = [
-				'hp' => [$pars->get("showelevation") == 1 && $hasEle && (!$combined || isset($explicit['showelevation'])), 'hpmap'],
-				'sp' => [$pars->get("showslope") == 1 && $hasEle && (!$combined || isset($explicit['showslope'])), 'spmap'],
-				'vp' => [$pars->get("showspeed") == 1 && $hasTime && (!$combined || isset($explicit['showspeed'])), 'vpmap'],
-				'cp' => [$pars->get("showcombined") == 1 && ($hasEle || $hasTime), 'cpmap'],
+				'hp' => [$chartsOn && $pars->get("showelevation") == 1 && $hasEle && (!$combined || isset($explicit['showelevation'])), 'hpmap'],
+				'sp' => [$chartsOn && $pars->get("showslope") == 1 && $hasEle && (!$combined || isset($explicit['showslope'])), 'spmap'],
+				'vp' => [$chartsOn && $pars->get("showspeed") == 1 && $hasTime && (!$combined || isset($explicit['showspeed'])), 'vpmap'],
+				'cp' => [$chartsOn && $pars->get("showcombined") == 1 && ($hasEle || $hasTime), 'cpmap'],
 			];
 			$extraGraphs = "";
 
@@ -1534,6 +1660,42 @@ final class Perlimpinpintm extends CMSPlugin implements SubscriberInterface
 				$base['tablefilter'] = $pars->get("tablefilter", 1) == 1 ? '1' : '0';
 			}
 
+			// Tableau de répartition des pentes (réglages d'administration, modifiables dans la balise)
+			// La balise (slopetab=0, map ou charts) l'emporte ; sinon, « Afficher le tableau des pentes sur tout le site » (slopetab_all) décide
+			$slopeTab = (string) $pars->get("slopetab_tag", "");
+			if ($slopeTab === '') {
+				$slopeTab = $pars->get("slopetab_all", 0) == 1 ? (string) $pars->get("slopetab_place", "map") : '0';
+			}
+			// Graphiques dans un cadre repliable (charts_panel : 0, closed ou open)
+			$chartsPanel = (string) $pars->get("charts_panel", "0");
+			if (\in_array($chartsPanel, ['closed', 'open'], true)) {
+				$base['chartspanel'] = $chartsPanel;
+			}
+
+			// Camembert des pentes, indépendant du tableau : la balise (slopepie=0 ou 1) l'emporte sur « Afficher le camembert sur tout le site »
+			$pieTag = (string) $pars->get("slopepie_tag", "");
+			$pieOn  = $pieTag !== '' ? $pieTag === '1' : $pars->get("slopepie_all", 0) == 1;
+			$piePos = (string) $pars->get("slopepie_tag_pos", "");
+			if (!\in_array($piePos, ['side', 'above', 'below'], true)) {
+				$piePos = (string) $pars->get("slopepie_pos", "side");
+			}
+			if (\in_array($slopeTab, ['map', 'charts'], true) || $pieOn) {
+				$base['slopetab']          = \in_array($slopeTab, ['map', 'charts'], true) ? $slopeTab : '0';
+				$base['slopepie']          = $pieOn ? '1' : '0';
+				$base['slopepiepos']       = \in_array($piePos, ['side', 'above', 'below'], true) ? $piePos : 'side';
+				$base['slopepieplace']     = (string) $pars->get("slopetab_place", "map");
+				$base['slopetabopen']      = $pars->get("slopetab_open", 0) == 1 ? '1' : '0';
+				$base['slopetabactivity']  = (string) $pars->get("slopetab_activity", "auto");
+				$base['slopetabbike']      = (string) $pars->get("slopetab_bike", "1,5,10,15,30");
+				$base['slopetabwalk']      = (string) $pars->get("slopetab_walk", "1,5,10,15,30,55");
+				$base['slopetabwindow']    = (string) max(5, min(200, (int) $pars->get("slopetab_window", 20)));
+				$base['slopetabup']        = (string) $pars->get("slopetab_up", "#e00000");
+				$base['slopetabdown']      = (string) $pars->get("slopetab_down", "#0000e0");
+				$base['slopetabflat']      = (string) $pars->get("slopetab_flat", "#008000");
+				$base['slopetabintensity'] = (string) max(0, min(100, (int) $pars->get("slopetab_intensity", 100)));
+				$base['activity']          = (string) $pars->get("activity", "auto");
+			}
+
 			// Indice de difficulté (cadre « Difficulté » au-dessus de la carte) : activité et réglages du calcul
 			if ($pars->get("showdifficulty", 0) == 1 || $showTable || $pars->get("esttime", 0) == 1 || ($data['esttime'] ?? '') === 'true') {
 				$base['difficulty'] = $pars->get("showdifficulty", 0) == 1 ? '1' : '0';
@@ -1596,6 +1758,7 @@ final class Perlimpinpintm extends CMSPlugin implements SubscriberInterface
 					'elapsed' => 'ELAPSED', 'time' => 'TIME', 'start' => 'START', 'finish' => 'FINISH', 'hr' => 'HR', 'cad' => 'CAD', 'temp' => 'TEMP', 'coord' => 'COORD',
 					'avgspeed' => 'AVGSPEED', 'avgspeedmov' => 'AVGSPEEDMOV', 'avgpace' => 'AVGPACE', 'avgpacemov' => 'AVGPACEMOV', 'fullscreen' => 'FULLSCREEN',
 					'locate' => 'LOCATE', 'lbClose' => 'LB_CLOSE', 'lbPrev' => 'LB_PREV', 'lbNext' => 'LB_NEXT', 'estdur' => 'ESTDUR', 'estTip' => 'ESTTIP', 'estFlat' => 'ESTFLAT', 'estTime' => 'ESTTIME', 'replayPlay' => 'REPLAYPLAY', 'replayPause' => 'REPLAYPAUSE', 'replaySpeed' => 'REPLAYSPEED', 'selection' => 'SELECTION', 'print' => 'PRINT', 'printGo' => 'PRINTGO', 'printClose' => 'PRINTCLOSE', 'printScan' => 'PRINTSCAN', 'printed' => 'PRINTED', 'recenter' => 'RECENTER', 'consentQ' => 'CONSENT_Q', 'consentNo' => 'CONSENT_NO', 'nodata' => 'NODATA', 'nophoto' => 'NOPHOTO', 'nomap' => 'NOMAP',
+					'slopetabTitle' => 'SLOPETAB_TITLE', 'slopetabSlope' => 'SLOPETAB_SLOPE', 'slopetabDist' => 'SLOPETAB_DIST', 'slopetabPct' => 'SLOPETAB_PCT', 'slopetabSpeed' => 'SLOPETAB_SPEED', 'slopetabTime' => 'SLOPETAB_TIME', 'slopetabUpTitle' => 'SLOPETAB_UP', 'slopetabDownTitle' => 'SLOPETAB_DOWN', 'slopetabFlat' => 'SLOPETAB_FLAT', 'slopetabFlatRow' => 'SLOPETAB_FLATROW', 'slopetabBetween' => 'SLOPETAB_BETWEEN', 'slopetabTotal' => 'SLOPETAB_TOTAL', 'slopetabTotalTrack' => 'SLOPETAB_TOTALTRACK', 'slopetabNote' => 'SLOPETAB_NOTE', 'slopepieTitle' => 'SLOPEPIE_TITLE', 'chartsTitle' => 'CHARTS_TITLE',
 					'dataTitle' => 'DATATITLE', 'diffTitle' => 'DIFFTITLE', 'lvl1' => 'LVL1', 'lvl2' => 'LVL2', 'lvl3' => 'LVL3', 'lvl4' => 'LVL4', 'lvl5' => 'LVL5', 'lvl6' => 'LVL6',
 					'actroad' => 'ACT_ROAD', 'actgravel' => 'ACT_GRAVEL', 'actmtb' => 'ACT_MTB', 'acthike' => 'ACT_HIKE', 'actrun' => 'ACT_RUN', 'pill1' => 'PILL1', 'pill2' => 'PILL2', 'pill3' => 'PILL3', 'pill4' => 'PILL4', 'pill5' => 'PILL5', 'pill6' => 'PILL6', 'diffNoAct' => 'DIFF_NOACT', 'diffNoData' => 'DIFF_NODATA',
 					'waypoints' => 'WAYPOINTS', 'zoomIn' => 'ZOOMIN', 'zoomOut' => 'ZOOMOUT', 'showAll' => 'SHOWALL', 'pick' => 'PICK', 'tblName' => 'TBL_NAME', 'tblDate' => 'TBL_DATE', 'tblAct' => 'TBL_ACT', 'tblAllAct' => 'TBL_ALLACT', 'tblUnknown' => 'TBL_UNKNOWN', 'tblAllLvl' => 'TBL_ALLLVL', 'tblSearch' => 'TBL_SEARCH', 'tblNone' => 'TBL_NONE', 'tblCount' => 'TBL_COUNT', 'tblZoom' => 'TBL_ZOOM'];

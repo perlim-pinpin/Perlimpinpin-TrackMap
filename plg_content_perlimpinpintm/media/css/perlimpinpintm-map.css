@@ -170,3 +170,34 @@
 
 /* Photos sous la carte : un clic les agrandit, le pointeur le montre */
 .perlimpinpintm-photos .perlimpinpintmcol img { cursor: pointer; }
+
+/* Tableau de répartition des pentes (3.2.0) */
+.perlimpinpintm-slopehost { box-sizing: border-box; width: 100%; }
+.perlimpinpintm-slopebox { margin-bottom: 8px; }
+.perlimpinpintm-slopewrap { overflow-x: auto; }
+.perlimpinpintm-slopetab { border-collapse: collapse; width: 100%; font-size: .92em; }
+.perlimpinpintm-slopetab th { text-align: right; font-weight: 600; padding: 4px 8px; border-bottom: 2px solid #c9d1da; white-space: nowrap; }
+.perlimpinpintm-slopetab th:first-child { text-align: left; }
+.perlimpinpintm-slopetab td { text-align: right; padding: 3px 8px; border-bottom: 1px solid #e3e8ee; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.perlimpinpintm-slopetab td.sh-label { text-align: left; width: 99%; }
+.perlimpinpintm-slopetab td.sh-sw { width: 1.6em; min-width: 1.6em; padding: 0; border-bottom: 1px solid #fff; background-clip: padding-box; }
+.perlimpinpintm-slopetab tr.sh-band td { text-align: left; font-weight: 700; background: #f1f4f8; padding-top: 5px; }
+.perlimpinpintm-slopetab tr.sh-total td { font-weight: 700; background: #f7f9fb; }
+.perlimpinpintm-slopenote { margin-top: 4px; font-size: .8em; color: #667284; }
+.perlimpinpintm-slopetab tr.sh-grand td { font-size: 1.12em; background: #dbe7f3; color: #12263a; border-top: 2px solid #3e90c7; border-bottom: 2px solid #3e90c7; padding-top: 6px; padding-bottom: 6px; }
+details.perlimpinpintm-slopedet > summary.perlimpinpintm-slopesum { cursor: pointer; list-style: none; margin: 0; padding: 2px 0; user-select: none; }
+details.perlimpinpintm-slopedet > summary.perlimpinpintm-slopesum::-webkit-details-marker { display: none; }
+details.perlimpinpintm-slopedet > summary.perlimpinpintm-slopesum::before { content: "\25B6"; display: inline-block; margin-right: .5em; font-size: .8em; transition: transform .15s; }
+details.perlimpinpintm-slopedet[open] > summary.perlimpinpintm-slopesum::before { transform: rotate(90deg); }
+details.perlimpinpintm-slopedet[open] > summary.perlimpinpintm-slopesum { margin-bottom: 4px; }
+.perlimpinpintm-slopelay { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; }
+.perlimpinpintm-slopelay.perlimpinpintm-slopepos-side > .perlimpinpintm-slopewrap { flex: 1 1 560px; min-width: 0; }
+.perlimpinpintm-slopelay.perlimpinpintm-slopepos-above, .perlimpinpintm-slopelay.perlimpinpintm-slopepos-below { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+.perlimpinpintm-slopelay.perlimpinpintm-slopepos-above > .perlimpinpintm-slopepie, .perlimpinpintm-slopelay.perlimpinpintm-slopepos-below > .perlimpinpintm-slopepie { align-self: center; }
+.perlimpinpintm-slopepie { flex: 0 1 280px; max-width: 320px; text-align: center; }
+.perlimpinpintm-slopesvg { width: 100%; height: auto; display: block; }
+.perlimpinpintm-slopelay.perlimpinpintm-slopepos-solo > .perlimpinpintm-slopewrap { flex: 1 1 100%; min-width: 0; }
+/* Traits verticaux très légers entre les colonnes du tableau des pentes */
+.perlimpinpintm-slopetab td:not(.sh-sw):not(.sh-label) + td, .perlimpinpintm-slopetab td.sh-label + td, .perlimpinpintm-slopetab th + th + th, .perlimpinpintm-slopetab th:nth-child(2) { border-left: 1px solid rgba(62, 144, 199, .16); }
+.perlimpinpintm-slopetab tr.sh-band td { border-left: 0 !important; }
+.perlimpinpintm-slopetab tr.sh-band td.sh-head { text-align: right; font-weight: 600; white-space: nowrap; }

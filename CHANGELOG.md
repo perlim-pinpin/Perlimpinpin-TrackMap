@@ -1,5 +1,93 @@
 # Journal des modifications
 
+## 3.2.15 (2026-12)
+### Modifications
+- Réglage « Graphiques dans un cadre repliable » : choix Non, Cadre ouvert, Cadre fermé, avec le nom de la variable (charts_panel) en rouge dessous, comme les autres réglages.
+
+## 3.2.14 (2026-12)
+### Modifications
+- Le réglage « Graphiques dans un cadre repliable » est affiché en rouge dans l'administration.
+
+## 3.2.13 (2026-12)
+### Ajouts
+- Les graphiques peuvent s'afficher dans un cadre repliable intitulé « Graphiques », comme le cadre des pentes, ouvert ou fermé au chargement : réglage « Graphiques dans un cadre repliable » (Non, fermé, ouvert) et variable charts_panel (0, closed ou open) dans la balise. Le cadre des pentes s'intitule maintenant « Pentes ». 11 langues.
+
+## 3.2.12 (2026-12)
+### Ajouts
+- Graphiques : nouvel interrupteur général « Afficher les graphiques » (Oui par défaut) dans l'onglet Graphiques et variable showcharts dans la balise. Sur Non (ou showcharts=0), aucun graphique (dénivelé, pente, vitesse, combiné) n'est affiché, quels que soient les réglages de chacun ; sur Oui, chaque graphique suit son propre réglage. 11 langues.
+
+## 3.2.11 (2026-12)
+### Modifications
+- Tableau des pentes : la ligne de titre « Pente » disparaît ; les titres des colonnes (Distance km, Km au total en %, Vitesse km/h, Temps) sont maintenant dans la ligne « Montées ».
+
+## 3.2.10 (2026-12)
+### Modifications
+- Tableau des pentes : traits verticaux très légers entre les colonnes.
+
+## 3.2.9 (2026-12)
+### Corrections
+- Tableau des pentes : seul (sans camembert), il occupe maintenant toute la largeur du cadre au lieu de se centrer à sa largeur naturelle.
+
+## 3.2.8 (2026-12)
+### Modifications
+- Camembert des pentes : il est maintenant dessiné en relief (vue inclinée, épaisseur, reflet léger et ombre), avec toujours les couleurs du tableau.
+
+## 3.2.7 (2026-12)
+### Modifications
+- Administration (onglet Difficulté) : le cadre explicatif du tableau et du camembert des pentes décrit maintenant toutes les variables de la balise (slopetab, slopetab_place, slopepie, slopepie_pos, slopetab_open, slopetab_activity, slopetab_bike, slopetab_walk, slopetab_window, couleurs, intensité) et donne six exemples prêts à copier. 11 langues.
+
+## 3.2.6 (2026-12)
+### Ajouts
+- Variable slopetab_place dans la balise : emplacement du tableau des pentes (map : sous la carte, charts : sous les graphiques) quand il s'affiche sur tout le site, ou du camembert quand il est seul. Elle complète slopetab (qui active ou retire le tableau d'une carte) et slopepie (qui ajoute ou retire le camembert d'un article).
+
+## 3.2.5 (2026-12)
+### Ajouts
+- Nouveau camembert des pentes : un graphique circulaire donne la part de la distance de chaque tranche de pente, avec les couleurs du tableau. Il est indépendant du tableau : on peut l'afficher avec le tableau (à côté, au-dessus ou sous le tableau) ou tout seul. Variables slopepie (1 ou 0) et slopepie_pos (side, above ou below), et, dans l'administration (onglet Difficulté), « Afficher le camembert des pentes sur tout le site » et « Place du camembert ». La variable de la balise l'emporte sur le réglage du site. 11 langues.
+
+## 3.2.4 (2026-12)
+### Modifications
+- Tableau des pentes : nouveau bouton « Afficher le tableau des pentes sur tout le site » (Oui ou Non) et choix de l'emplacement (sous la carte ou sous les graphiques). Sur Oui, toutes les cartes du site ont le tableau ; la variable slopetab de la balise l'emporte toujours (slopetab=0 le retire d'une carte). Cela remplace l'interrupteur « Autoriser le tableau des pentes sur le site » et la liste « Afficher le tableau des pentes » de la 3.2.3.
+
+## 3.2.3 (2026-12)
+### Ajouts
+- Tableau des pentes : variable slopetab_open (0 ou 1) et réglage d'administration pour ouvrir ou fermer le tableau au chargement de la page. Par défaut il est fermé : seul le titre est visible, et le visiteur l'ouvre d'un clic.
+
+## 3.2.2 (2026-12)
+### Modifications
+- Tableau des pentes : la ligne « Total trace » ressort davantage (fond bleu, traits épais, texte plus grand).
+
+## 3.2.1 (2026-12)
+### Ajouts
+- Tableau des pentes : variable slopetab_activity (auto, bike ou walk) pour choisir les tranches du vélo ou de la marche sans passer par la variable activity.
+- Tableau des pentes : interrupteur général « Autoriser le tableau des pentes sur le site » dans l'administration (onglet Difficulté). Sur Non, aucun tableau n'est affiché, même si la balise le demande.
+- Tableau des pentes : les réglages (tranches, lissage, couleurs, intensité) restent visibles dans l'administration même quand le tableau est désactivé par défaut.
+### Modifications
+- Tableau des pentes : les montées sont rangées de la plus raide à la plus douce ; les descentes de la plus douce à la plus raide.
+- Tableau des pentes : la couleur d'une tranche dépend maintenant de sa pente moyenne et non de son rang : une même pente a la même teinte dans tous les tableaux, quelles que soient les tranches choisies.
+### Corrections
+- Tableau des pentes : les titres « Terrain plat » et « Descentes » étaient inversés dans les 11 langues.
+
+## 3.2.0 (2026-12)
+### Ajouts
+- Nouveau cadre « Répartition des pentes » : un tableau donne, pour chaque tranche de pente, la distance, la part du total (en %), la vitesse et le temps. Trois groupes : montées, terrain plat (pente inférieure à 1 % en valeur absolue) et descentes, avec le total des montées, le total des descentes et le total de la trace. Il s'active avec la variable slopetab (map : sous la carte ; charts : sous les graphiques), ou dans l'administration (onglet Difficulté). Les tranches se règlent par activité : slopetab_bike (vélo de route, gravel, VTT, défaut 1,5,10,15,30) et slopetab_walk (marche et course, défaut 1,5,10,15,30,55) ; la dernière tranche est ouverte. La pente de chaque point est lissée sur 20 m de chaque côté (slopetab_window, de 5 à 200). Les couleurs se choisissent : slopetab_up (montées), slopetab_down (descentes), slopetab_flat (plat), avec une intensité de 0 à 100 (slopetab_intensity) qui règle l'écart entre la tranche douce (claire) et la tranche raide (foncée). Le temps et la vitesse ne comptent que le temps en mouvement (arrêts exclus) et n'apparaissent que si le fichier GPX contient des heures ; sans altitudes, le tableau n'est pas affiché. Si plusieurs traces sont affichées, un tableau par trace. 11 langues.
+
+## 3.1.3 (2026-12)
+### Ajouts
+- Perlimpinpin Gallery : les variables de la balise portent maintenant des noms plus parlants, en plus des noms hérités de SIG-Plus : gallery (= sigplus), gallery_folder (= sigplus_folder), gallery_params (= sigplus_params) et gallery_loop (= sigplus_loop). Les anciens noms continuent de fonctionner : les articles existants ne changent pas. La liste des variables de l'administration indique le synonyme de chaque ligne.
+
+## 3.1.2 (2026-12)
+### Modifications
+- Réduction du nombre de points : le cadre précise maintenant que le fichier d'origine n'est jamais modifié et que le calcul ne l'enregistre pas sur le serveur (pour le garder, il faut l'envoyer avec le bouton d'envoi), que le bouton d'envoi d'une version n'enregistre que cette version sous un autre nom, et qu'une balise qui désigne un dossier affiche tous ses fichiers (mettre la version réduite dans un autre dossier que l'original). 11 langues.
+
+## 3.1.1 (2026-12)
+### Modifications
+- Réduction du nombre de points : les versions réduites portent maintenant le plugin comme créateur. L'attribut creator de l'élément gpx devient « Perlimpinpin TrackMap » (par exemple à la place de « Garmin Connect »), le lien des métadonnées est remplacé par celui du plugin, et le créateur d'origine est conservé dans un commentaire XML avant l'élément gpx. Le fichier d'origine n'est toujours pas modifié.
+
+## 3.1.0 (2026-12)
+### Ajouts
+- Réglages du plugin, onglet « Trace GPX », envoi d'un fichier : nouveau bouton « Réduire les points… ». Après le choix d'un fichier (GPX ou autre format converti), le plugin affiche son poids, son nombre de points et son nombre de segments. On coche un ou plusieurs critères : écart maximal toléré en mètres (simplification de Douglas-Peucker), poids maximal en Ko, nombre maximal de points. Le plugin calcule une version par critère coché et, si plusieurs sont cochés, une version qui les respecte tous, avec pour chacune le nombre de points, le poids et l'écart maximal, puis propose de la télécharger ou de l'envoyer sur le serveur.
+- Le fichier d'origine n'est jamais modifié et le calcul n'enregistre rien sur le serveur. Le premier et le dernier point de chaque segment ainsi que les points d'altitude minimale et maximale sont toujours conservés ; les heures, les extensions (fréquence cardiaque, etc.), les waypoints et les itinéraires restent tels quels. Les distances, dénivelés et durées exacts se calculent sur le fichier d'origine : gardez-le. Textes en 11 langues (9 traductions automatiques).
+
 ## 3.0.2 (2026-12)
 ### Modifications
 - À la première installation, Joomla affiche maintenant quatre avertissements qui expliquent la version 3.0 : c'est un nouveau plugin distinct de GPX-TrackMap (ce qui a été repris, l'ancien plugin désactivé à désinstaller après vérification, ne pas garder les deux activés), ce qui change (classes CSS, dossier /media/perlimpinpintrackmap/, modèles personnalisés, serveur de mises à jour, cache à vider), ce qui ne change pas (balises, variables, fichiers GPX et photos) et les mises à jour. Français si l'administration est en français, anglais sinon. Aucun avertissement lors d'une simple mise à jour.
